@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Chantier à Papa</title>
+<meta name="description" content="Compare tes matériaux entre les quincailleries et bâtis le plan d'achat le moins cher.">
+<meta name="theme-color" content="#D9530C">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout : barre du haut collante + une colonne de contenu (max 1100px) ; écrans « appli » scannés plutôt que lus. */
+:root{
+  --bg:#F1F2EF; --surface:#FFFFFF; --sunk:#E7E9E4; --ink:#1B1D1F; --muted:#5C6166; --line:#D6D9D3;
+  --accent:#D9530C; --accent-ink:#FFFFFF; --accent-soft:#FBE6D9;
+  --good:#1D7448; --good-bg:#DDF0E5; --warn:#8A5A00; --warn-bg:#F7EBCB; --tape:#EDBE00; --tape-ink:#1B1D1F;
+  --f-display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#131415; --surface:#1C1E20; --sunk:#25282A; --ink:#ECEEEA; --muted:#A0A59F; --line:#34383B;
+  --accent:#FF7A33; --accent-ink:#1B1D1F; --accent-soft:#3A2416;
+  --good:#52C98D; --good-bg:#16342A; --warn:#E8B44A; --warn-bg:#3A2E12; --tape:#D9AE00; --tape-ink:#131415; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131415; --surface:#1C1E20; --sunk:#25282A; --ink:#ECEEEA; --muted:#A0A59F; --line:#34383B;
+  --accent:#FF7A33; --accent-ink:#1B1D1F; --accent-soft:#3A2416;
+  --good:#52C98D; --good-bg:#16342A; --warn:#E8B44A; --warn-bg:#3A2E12; --tape:#D9AE00; --tape-ink:#131415; color-scheme:dark}
+
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-stretch:85%;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,44px);font-weight:800}
+h2{font-size:24px;font-weight:750}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--f-display);font-stretch:90%;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Barre du haut */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.topin{display:flex;align-items:center;gap:20px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+.brand b{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:19px;letter-spacing:.01em;line-height:1}
+.brand b span{color:var(--accent)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;padding:8px 12px;border-radius:8px;white-space:nowrap}
+nav.tabs a:hover{background:var(--sunk);color:var(--ink)}
+nav.tabs a[aria-current="page"]{background:var(--ink);color:var(--surface)}
+.store-status{margin-left:auto;flex:none;font-size:12px}
+@media (max-width:720px){.topin{flex-wrap:wrap;gap:8px}.store-status{display:none}nav.tabs{width:100%}}
+
+main{padding-block:28px 64px;display:grid;gap:28px}
+
+/* Ruban à mesurer : détail du métier */
+.tape{height:14px;border-radius:3px;background-color:var(--tape);
+  background-image:repeating-linear-gradient(90deg,var(--tape-ink) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,var(--tape-ink) 0 1.5px,transparent 1.5px 96px);
+  background-size:100% 5px,100% 10px;background-repeat:no-repeat;background-position:0 0,0 0;opacity:.9}
+
+/* Boutons et champs */
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px/1 var(--f-body);padding:11px 16px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.small{padding:7px 11px;font-size:13px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.55;cursor:default}
+.linkbtn{appearance:none;background:none;border:0;padding:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+textarea{width:100%;resize:vertical;min-height:150px;font-family:var(--f-mono);font-size:14px;line-height:1.55}
+label.f{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+
+/* Accueil / fête */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center}
+.hero .lede{font-size:17px;color:var(--muted);max-width:52ch;margin-top:12px}
+.hero .cta{margin-top:20px}
+.bday{font-family:var(--f-display);font-stretch:80%;font-weight:800;color:var(--accent);font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.savecard{background:var(--ink);color:var(--surface);border-radius:var(--r);padding:22px;display:grid;gap:6px}
+.savecard .eyebrow{color:inherit;opacity:.7}
+.savecard .big{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:54px;line-height:1}
+.savecard .sub{opacity:.75;font-size:13px}
+@media (max-width:820px){.hero{grid-template-columns:1fr}}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat b{display:block;font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}}
+
+.projects{display:grid;gap:8px}
+.proj{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:9px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.proj:hover{border-color:var(--accent)}
+.proj .nm{font-weight:600;min-width:0}
+.proj .sv{color:var(--good);font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:5px;background:var(--sunk);color:var(--muted)}
+.chip.ex{background:var(--warn-bg);color:var(--warn)}
+.chip.good{background:var(--good-bg);color:var(--good)}
+.chip.acc{background:var(--accent-soft);color:var(--accent)}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;counter-reset:s}
+.step{border-top:3px solid var(--ink);padding-top:10px}
+.step .n{font-family:var(--f-mono);font-size:12px;color:var(--accent);font-weight:700}
+.step p{font-size:13px;color:var(--muted);margin-top:4px}
+@media (max-width:820px){.steps{grid-template-columns:1fr 1fr}}
+
+/* Projet */
+.projhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.projhead input.title{font-family:var(--f-display);font-stretch:85%;font-weight:800;font-size:clamp(24px,4vw,34px);border:1px solid transparent;background:transparent;padding:2px 6px;margin-left:-7px;flex:1 1 260px}
+.projhead input.title:hover,.projhead input.title:focus{border-color:var(--line);background:var(--surface)}
+.subtabs{display:flex;gap:0;border-bottom:1px solid var(--line);overflow-x:auto}
+.subtabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:600 14px var(--f-body);color:var(--muted);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.subtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.subtabs button .n{font-family:var(--f-mono);font-size:11px;margin-right:6px;color:var(--accent)}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+@media (max-width:860px){.two{grid-template-columns:1fr}}
+.agent .status{font-size:13px;min-height:20px}
+.agent .status.err{color:var(--accent)}
+.filepick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.ask{display:grid;gap:10px}
+.askrow{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{width:54px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.answer{white-space:pre-wrap;font-size:14px;background:var(--sunk);border-radius:8px;padding:12px;margin-top:10px}
+
+.items{display:grid;gap:6px}
+.item{display:grid;grid-template-columns:64px 64px 1fr auto;gap:6px;align-items:center}
+.item input{padding:7px 8px;width:100%}
+.item .q{text-align:right;font-family:var(--f-mono)}
+.item .x{appearance:none;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px}
+.item .x:hover{background:var(--sunk);color:var(--accent)}
+.empty{border:1.5px dashed var(--line);border-radius:9px;padding:22px;text-align:center;color:var(--muted);font-size:14px}
+
+/* Grille de comparaison */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table.cmp{border-collapse:collapse;width:100%;font-size:13px}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+table.cmp th{position:sticky;top:0;background:var(--surface);font-weight:700;font-size:12px;vertical-align:bottom}
+table.cmp th .k{display:block;font-weight:500;color:var(--muted);font-size:11px}
+table.cmp td.name,table.cmp th.name{text-align:left;white-space:normal;min-width:190px;position:sticky;left:0;background:var(--surface);z-index:1}
+table.cmp th.name{z-index:2}
+table.cmp input{width:78px;text-align:right;font-family:var(--f-mono);font-size:13px;padding:5px 6px;border-color:transparent;background:transparent}
+table.cmp input:hover,table.cmp input:focus{border-color:var(--line);background:var(--surface)}
+table.cmp input.est{color:var(--muted);font-style:italic}
+table.cmp input.old{color:var(--warn)}
+table.cmp .d{display:block;font-size:10px;color:var(--muted);font-family:var(--f-mono);padding-right:7px}
+table.cmp td.best{background:var(--good-bg)}
+table.cmp td.best input{color:var(--good);font-weight:700;font-style:normal}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{font-style:italic}
+
+/* Stratégies et plan */
+.strats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:860px){.strats{grid-template-columns:1fr 1fr}}
+.strat{appearance:none;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px;cursor:pointer;color:inherit;font:inherit;display:grid;gap:4px}
+.strat:hover{border-color:var(--muted)}
+.strat[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.strat .t{font-weight:700}
+.strat .v{font-family:var(--f-mono);font-weight:700;font-size:18px;color:var(--good)}
+.strat .v.neg{color:var(--muted)}
+.strat .m{font-size:12px;color:var(--muted)}
+.strat .chosen{justify-self:start;margin-top:4px}
+
+.savings{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:18px 20px;background:var(--good-bg);color:var(--good);border-radius:var(--r)}
+.savings .big{font-family:var(--f-display);font-stretch:80%;font-weight:800;font-size:44px;line-height:1}
+.savings .pct{font-family:var(--f-mono);font-weight:700;font-size:18px}
+.savings .why{color:var(--ink);font-size:13px;flex-basis:100%;opacity:.8}
+
+.stop{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.stop-h{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.stop-h .badge{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-family:var(--f-mono);font-weight:700}
+.stop-h .tot{text-align:right}
+.stop-h .tot b{font-family:var(--f-mono);font-size:17px;display:block}
+.line{display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:9px 16px;border-bottom:1px solid var(--line);align-items:baseline;font-size:14px}
+.line:last-child{border-bottom:0}
+.line .q{font-family:var(--f-mono);color:var(--muted);margin-right:6px}
+.line .p{font-family:var(--f-mono);text-align:right}
+.line .s{font-family:var(--f-mono);font-size:12px;color:var(--good);text-align:right;min-width:72px}
+.line .est{font-size:11px;color:var(--muted);font-style:italic;margin-left:6px}
+@media (max-width:520px){.line{grid-template-columns:1fr auto}.line .s{grid-column:2}}
+
+/* Réglages */
+.stores{display:grid;gap:8px}
+.storerow{display:grid;grid-template-columns:auto 1fr 110px 1.3fr;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.storerow.off{opacity:.55}
+.storerow .nm{font-weight:600}
+@media (max-width:640px){.storerow{grid-template-columns:auto 1fr 96px}.storerow .br{grid-column:1/-1}}
+.toggle{width:20px;height:20px;accent-color:var(--accent)}
+.unit{display:flex;align-items:center;gap:6px}
+.unit input{width:100%;text-align:right;font-family:var(--f-mono)}
+
+.note{font-size:13px;color:var(--muted);max-width:70ch}
+.callout{background:var(--warn-bg);color:var(--ink);border-radius:9px;padding:12px 14px;font-size:13px}
+.callout b{color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:9px;font-size:14px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.confirm{display:inline-flex;gap:8px;align-items:center;font-size:13px}
+footer{font-size:12px;color:var(--muted);padding-block:0 32px}
+@media (prefers-reduced-motion:no-preference){.strat,.proj,.btn{transition:border-color .15s,background-color .15s}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap topin">
+    <a class="brand" href="#tableau" aria-label="Le Chantier à Papa, tableau de bord">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="9" width="32" height="16" rx="2" fill="var(--accent)"/><path d="M5 13h24M5 17h18M5 21h22" stroke="var(--accent-ink)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/><circle cx="27" cy="17" r="2.2" fill="none" stroke="var(--accent-ink)" stroke-width="1.4" opacity=".7"/></svg>
+      <b>LE CHANTIER<br><span>À PAPA</span></b>
+    </a>
+    <nav class="tabs" id="tabs">
+      <a href="#tableau">Tableau de bord</a>
+      <a href="#projet">Projet</a>
+      <a href="#magasins">Mes magasins</a>
+      <a href="#rabais">Mes rabais</a>
+    </nav>
+    <span class="store-status muted" id="syncState">Sauvegardé sur cet appareil</span>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+<footer class="wrap">Fait à la main pour la fête de Papa. Tes projets et tes prix restent dans ce téléphone ou cet ordinateur : rien n'est envoyé ailleurs. Les prix bougent souvent : vérifie avant d'acheter.</footer>
+
+<script>
+(() => {
+"use strict";
+
+/* ---------- Données de base ---------- */
+const CHAINS = [
+  {id:"canac",        name:"Canac",          dom:"canac.ca",          color:"#C8102E"},
+  {id:"rona",         name:"RONA",           dom:"rona.ca",           color:"#1F5FAD"},
+  {id:"bmr",          name:"BMR",            dom:"bmr.ca",            color:"#2E8B3E"},
+  {id:"homedepot",    name:"Home Depot",     dom:"homedepot.ca",      color:"#F96302"},
+  {id:"patrickmorin", name:"Patrick Morin",  dom:"patrickmorin.com",  color:"#C9A100"},
+  {id:"homehardware", name:"Home Hardware",  dom:"homehardware.ca",   color:"#8E1B1B"},
+  {id:"canadiantire", name:"Canadian Tire",  dom:"canadiantire.ca",   color:"#E2231A"},
+];
+const CH = Object.fromEntries(CHAINS.map(c => [c.id, c]));
+const KEY = "chantier-papa-v1";
+const money = new Intl.NumberFormat("fr-CA",{style:"currency",currency:"CAD"});
+const fmt = x => money.format(Math.round(x*100)/100);
+const uid = () => Math.random().toString(36).slice(2,10);
+
+function exampleProject(){
+  const P = (canac,rona,bmr,hd,pm,hh,ct) => {
+    const o = {}; [["canac",canac],["rona",rona],["bmr",bmr],["homedepot",hd],["patrickmorin",pm],["homehardware",hh],["canadiantire",ct]]
+      .forEach(([k,v]) => { if (v != null) o[k] = {p:v, src:"ex"}; }); return o; };
+  return {
+    id: "exemple", example: true, name: "Exemple : mur de sous-sol 12 pi", created: "2026-11-27",
+    strategy: "lowest",
+    items: [
+      {id:uid(), qty:20, unit:"pc",     name:"Bois 2x4x8 épinette sec",              prices:P(4.79,5.29,5.19,4.98,5.09,5.49,null)},
+      {id:uid(), qty:12, unit:"pc",     name:"Bois 2x6x10 épinette sec",             prices:P(10.99,11.89,11.49,11.27,11.59,12.29,null)},
+      {id:uid(), qty:10, unit:"pc",     name:"Bois 2x4x12 épinette sec",             prices:P(8.49,8.99,8.79,8.68,8.89,9.39,null)},
+      {id:uid(), qty:10, unit:"feuille",name:"Gypse régulier 1/2 po 4x8",            prices:P(19.49,21.49,20.99,19.98,20.49,22.99,null)},
+      {id:uid(), qty:5,  unit:"pqt",    name:"Isolant en natte R-14 15 po (laine)",  prices:P(72.99,79.99,76.49,74.97,77.99,82.99,null)},
+      {id:uid(), qty:1,  unit:"rouleau",name:"Pare-vapeur polyéthylène 6 mil 10x100 pi", prices:P(64.99,69.99,67.49,62.98,68.99,72.99,74.99)},
+      {id:uid(), qty:2,  unit:"boîte",  name:"Vis à gypse 1-1/4 po (1 lb)",          prices:P(11.99,13.49,12.99,12.47,12.79,13.99,14.49)},
+    ]
+  };
+}
+function defaultState(){
+  const stores = {};
+  const km = {canac:6, rona:4, bmr:9, homedepot:12, patrickmorin:14, homehardware:8, canadiantire:5};
+  CHAINS.forEach(c => stores[c.id] = {on:true, km:km[c.id], branch:""});
+  return {v:2, settings:{city:"", radius:20, usual:"rona", stores, rebates:{}, emails:{}, name:""}, memory:{}, projects:[exampleProject()], current:"exemple", step:"liste", birthdayHidden:false};
+}
+
+/* ---------- Sauvegarde : cet appareil, et le compte quand c'est possible ---------- */
+let S = defaultState();
+try { const raw = localStorage.getItem(KEY); if (raw) S = normalize(JSON.parse(raw)); } catch(e) {}
+function normalize(x){
+  const d = defaultState();
+  if (!x || typeof x !== "object") return d;
+  const s = Object.assign(d, x);
+  s.settings = Object.assign(defaultState().settings, x.settings || {});
+  CHAINS.forEach(c => { if (!s.settings.stores[c.id]) s.settings.stores[c.id] = {on:false, km:10, branch:""}; });
+  if (!Array.isArray(s.projects)) s.projects = [];
+  if (!s.memory || typeof s.memory !== "object") s.memory = {};
+  if (!s.settings.emails) s.settings.emails = {};
+  return s;
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e) { toast("Sauvegarde impossible sur cet appareil (mémoire pleine ou navigation privée)."); }
+}
+
+/* ---------- Mémoire des prix : un prix entré une fois revient tout seul ---------- */
+const today = () => new Date().toISOString().slice(0,10);
+function normName(n){
+  return String(n||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/(\d)\s*[x×]\s*(?=\d)/g,"$1x").replace(/[^a-z0-9/x.\- ]+/g," ").replace(/\s+/g," ").trim();
+}
+function remember(it, cid, p){
+  const k = normName(it.name); if (!k) return;
+  const m = S.memory[k] ||= {name: it.name.trim(), prices:{}};
+  m.name = it.name.trim();
+  if (p == null) delete m.prices[cid]; else m.prices[cid] = {p, d: today()};
+  if (!Object.keys(m.prices).length) delete S.memory[k];
+}
+function fillFromMemory(it){
+  const m = S.memory[normName(it.name)]; if (!m) return 0;
+  let n = 0;
+  for (const [cid, e] of Object.entries(m.prices)) {
+    const cur = it.prices[cid];
+    if (!cur || cur.src === "ex") { it.prices[cid] = {p:e.p, src:"moi", d:e.d}; n++; }
+  }
+  return n;
+}
+const dateFr = d => d ? new Date(d + "T12:00:00").toLocaleDateString("fr-CA",{day:"numeric",month:"short"}) : "";
+const isEx = e => !!e && (e.src === "ex" || e.src === "ia");
+const isOld = d => d && (Date.now() - new Date(d + "T12:00:00")) > 60*864e5;
+
+/* ---------- Petits outils ---------- */
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k,v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k === "value") el.value = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) { if (k == null || k === false) continue; el.append(k.nodeType ? k : String(k)); }
+  return el;
+}
+function toast(msg){
+  const t = h("div",{class:"toast",role:"status"},msg); document.body.append(t);
+  setTimeout(() => t.remove(), 2600);
+}
+const num = v => { const n = parseFloat(String(v).replace(",",".").replace(/[^\d.]/g,"")); return isFinite(n) ? n : null; };
+const route = () => { const r = (location.hash||"").slice(1); return ["tableau","projet","magasins","rabais"].includes(r) ? r : "tableau"; };
+const cur = () => S.projects.find(p => p.id === S.current) || null;
+function verifyUrl(name){
+  const sites = activeChains().map(c => "site:" + c.dom).join(" OR ");
+  return "https://www.google.com/search?q=" + encodeURIComponent(name + " prix (" + sites + ")");
+}
+
+/* ---------- Le calcul ---------- */
+function activeChains(){
+  const st = S.settings.stores, R = Number(S.settings.radius) || 999;
+  return CHAINS.filter(c => st[c.id] && st[c.id].on && (Number(st[c.id].km) || 0) <= R);
+}
+function eff(item, cid){
+  const e = item.prices && item.prices[cid]; if (!e || e.p == null) return null;
+  const r = Number(S.settings.rebates[cid]) || 0;
+  return e.p * (1 - r/100);
+}
+function avgPrice(item, chains){
+  const v = chains.map(c => eff(item, c.id)).filter(x => x != null);
+  return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null;
+}
+function planFor(items, chains, pick){
+  const assign = {}, missing = [];
+  let total = 0;
+  items.forEach(it => {
+    const c = pick(it);
+    if (c == null) { missing.push(it.id); return; }
+    assign[it.id] = c; total += eff(it, c) * (Number(it.qty)||0);
+  });
+  const used = [...new Set(Object.values(assign))];
+  const st = S.settings.stores;
+  const maxKm = used.reduce((m,c) => Math.max(m, Number(st[c].km)||0), 0);
+  return {assign, missing, total, stops: used.length, maxKm, used};
+}
+function cheapestAmong(it, ids){
+  let best = null, bp = Infinity;
+  ids.forEach(id => { const p = eff(it, id); if (p != null && p < bp) { bp = p; best = id; } });
+  return best;
+}
+function better(a, b){ // moins d'articles manquants, puis moins cher
+  if (!b) return true;
+  if (a.missing.length !== b.missing.length) return a.missing.length < b.missing.length;
+  return a.total < b.total - 0.001;
+}
+function strategies(p){
+  const chains = activeChains(), ids = chains.map(c => c.id), items = p.items;
+  const out = {};
+  out.lowest = planFor(items, chains, it => cheapestAmong(it, ids));
+  let one = null; ids.forEach(id => { const r = planFor(items, chains, it => eff(it,id) != null ? id : null); r.only = id; if (better(r, one)) one = r; });
+  out.one = one || planFor(items, chains, () => null);
+  let two = null;
+  for (let i=0;i<ids.length;i++) for (let j=i+1;j<ids.length;j++) {
+    const r = planFor(items, chains, it => cheapestAmong(it, [ids[i], ids[j]]));
+    if (better(r, two)) two = r;
+  }
+  out.two = two || out.one;
+  const byKm = [...chains].sort((a,b) => (Number(S.settings.stores[a.id].km)||0) - (Number(S.settings.stores[b.id].km)||0));
+  out.closest = planFor(items, chains, it => { const c = byKm.find(c => eff(it, c.id) != null); return c ? c.id : null; });
+
+  // Point de comparaison : tout acheter au magasin habituel (prix moyen si l'article n'y est pas).
+  const usual = S.settings.usual && CH[S.settings.usual] ? S.settings.usual : null;
+  const baseUnit = it => (usual && eff(it, usual) != null) ? eff(it, usual) : avgPrice(it, chains);
+  const base = items.reduce((s,it) => {
+    const has = Object.values(out).some(r => r.assign[it.id]);
+    const b = baseUnit(it); return s + (has && b != null ? b * (Number(it.qty)||0) : 0);
+  }, 0);
+  for (const k of Object.keys(out)) {
+    // économie calculée sur les articles que la stratégie a trouvés
+    const r = out[k];
+    const b = items.reduce((s,it) => r.assign[it.id] ? s + (baseUnit(it)||0)*(Number(it.qty)||0) : s, 0);
+    r.base = b; r.saved = b - r.total;
+  }
+  out.baseUnit = baseUnit; out.base = base; out.usual = usual;
+  return out;
+}
+const STRATS = [
+  {k:"lowest",  t:"Prix le plus bas"},
+  {k:"one",     t:"Un seul magasin"},
+  {k:"two",     t:"Deux magasins"},
+  {k:"closest", t:"Le plus proche"},
+];
+function projectSaved(p){
+  if (!p.items.length) return 0;
+  const s = strategies(p)[p.strategy || "lowest"];
+  return s ? Math.max(0, s.saved) : 0;
+}
+
+/* ---------- Lecture de liste sans IA ---------- */
+function parseList(text){
+  return text.split(/\r?\n/).map(l => l.trim()).filter(l => /[a-zà-ÿ]/i.test(l)).map(l => {
+    l = l.replace(/^[-*•·]\s*/,"")
+         .replace(/(\s+\$?\s?\d{1,5}[.,]\d{2}\s?\$?)+\s*$/,"");   // prix en fin de ligne (soumission)
+    const m = l.match(/^(\d+(?:[.,]\d+)?)(?:\s*[x×]\s+|\s+)(?:(pc|pcs|mcx|morceaux?|feuilles?|f|bo[iî]tes?|bte|pqts?|paquets?|rouleaux?|rlx|sacs?|gal|pi|pieds?|ch\.?|unit[ée]s?)\s+(?:de\s+)?)?(.+)$/i);
+    const it = {id:uid(), qty: m ? num(m[1]) : 1, unit: m && m[2] ? m[2].toLowerCase().replace(/s$/,"") : "pc", name: (m ? m[3] : l).trim().slice(0,140), prices:{}};
+    fillFromMemory(it);
+    return it;
+  });
+}
+
+/* ---------- Écrans ---------- */
+const app = document.getElementById("app");
+function render(){
+  const r = route();
+  document.querySelectorAll("#tabs a").forEach(a => { if (a.getAttribute("href") === "#"+r) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  const y = window.scrollY;
+  app.replaceChildren(...({tableau:viewDashboard, projet:viewProject, magasins:viewStores, rabais:viewRebates}[r])());
+  window.scrollTo(0, y);
+}
+function go(r){ if (location.hash === "#"+r) render(); else location.hash = r; window.scrollTo(0,0); }
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0,0); });
+
+function newProject(){
+  const p = {id:uid(), name:"Nouveau projet", created:new Date().toISOString().slice(0,10), strategy:"lowest", items:[]};
+  S.projects.unshift(p); S.current = p.id; S.step = "liste"; save(); go("projet");
+}
+
+function viewDashboard(){
+  const total = S.projects.filter(p => !p.example).reduce((s,p) => s + projectSaved(p), 0);
+  const exTotal = S.projects.filter(p => p.example).reduce((s,p) => s + projectSaved(p), 0);
+  const nItems = S.projects.reduce((s,p) => s + p.items.length, 0);
+  const hasReal = S.projects.some(p => !p.example);
+
+  const hero = h("section",{class:"hero"},
+    h("div",null,
+      !S.birthdayHidden && h("p",{class:"bday"},"Bonne fête, Papa !"),
+      h("h1",null,"Ton agent qui magasine tes matériaux."),
+      h("p",{class:"lede"},"Fais ta liste, demande tes soumissions, entre les prix. On compare chaque article entre les quincailleries autour de ton chantier et on bâtit le plan d'achat le moins cher, magasin par magasin."),
+      h("div",{class:"row cta"},
+        h("button",{class:"btn primary",onclick:newProject},"Commencer un projet →"),
+        h("button",{class:"btn",onclick:()=>{S.current="exemple"; if(!S.projects.find(p=>p.id==="exemple")) S.projects.push(exampleProject()); S.step="plan"; save(); go("projet");}},"Voir l'exemple"),
+        !S.birthdayHidden && h("button",{class:"linkbtn",onclick:()=>{S.birthdayHidden=true;save();render();}},"Cacher le mot de fête"))
+    ),
+    h("div",{class:"savecard"},
+      h("span",{class:"eyebrow"}, hasReal ? "Total épargné" : "Épargne dans l'exemple"),
+      h("span",{class:"big num"}, fmt(hasReal ? total : exTotal)),
+      h("span",{class:"sub"}, hasReal ? "Depuis ton premier projet, selon la stratégie choisie pour chacun." : "Ton total apparaîtra ici dès ton premier vrai projet.")
+    )
+  );
+
+  const stats = h("section",{class:"stats"},
+    h("div",{class:"stat"},h("span",{class:"eyebrow"},"Projets"),h("b",null,String(S.projects.filter(p=>!p.example).length))),
+    h("div",{class:"stat"},h("span",{class:"eyebrow"},"Articles comparés"),h("b",null,String(nItems))),
+    h("div",{class:"stat"},h("span",{class:"eyebrow"},"Magasins comparés"),h("b",null,String(activeChains().length)))
+  );
+
+  const list = h("section",{class:"panel"},
+    h("div",{class:"panel-head"},h("h2",null,"Mes projets"),h("button",{class:"btn small",onclick:newProject},"+ Nouveau projet")),
+    S.projects.length ? h("div",{class:"projects"}, S.projects.map(p => {
+      const sv = projectSaved(p);
+      return h("button",{class:"proj",onclick:()=>{S.current=p.id; S.step = p.items.length ? "plan" : "liste"; save(); go("projet");}},
+        h("span",{class:"nm"}, p.name, " ", p.example && h("span",{class:"chip ex"},"Exemple")),
+        h("span",{class:"muted num",style:"font-size:13px"}, p.items.length + " art."),
+        h("span",{class:"sv num"}, sv > 0 ? "−" + fmt(sv) : "—"));
+    })) : h("div",{class:"empty"},"Aucun projet pour l'instant.")
+  );
+
+  const how = h("section",{class:"panel"},
+    h("div",{class:"panel-head"},h("h2",null,"Comment ça marche")),
+    h("div",{class:"steps"},
+      [["Le chantier","Dans « Mes magasins », coche les quincailleries près de toi et la distance de chacune."],
+       ["La liste","Tape ta liste ou prends-la en photo. Les prix que tu connais déjà reviennent tout seuls."],
+       ["Comparer","Demande une soumission aux magasins en un clic, puis entre les prix reçus. Ils restent en mémoire."],
+       ["Le plan d'achat","Choisis ta stratégie : prix le plus bas, un seul magasin, deux magasins ou le plus proche."]]
+      .map(([t,d],i) => h("div",{class:"step"},h("span",{class:"n"},"0"+(i+1)),h("h3",null,t),h("p",null,d))))
+  );
+  return [hero, h("div",{class:"tape","aria-hidden":"true"}), stats, list, how];
+}
+
+function viewProject(){
+  let p = cur();
+  if (!p) {
+    return [h("section",{class:"panel"},h("div",{class:"empty"},
+      h("p",null,"Aucun projet ouvert."), h("p",{style:"margin-top:12px"},h("button",{class:"btn primary",onclick:newProject},"Commencer un projet →"))))];
+  }
+  const head = h("section",{class:"projhead"},
+    h("input",{class:"title",id:"projTitle",value:p.name,"aria-label":"Nom du projet",onchange:e=>{p.name=e.target.value.trim()||"Projet";save();}}),
+    p.example && h("span",{class:"chip ex"},"Exemple · prix fictifs"),
+    delButton(p)
+  );
+  const step = S.step || "liste";
+  const tab = (k, n, t) => h("button",{role:"tab","aria-selected":String(step===k),onclick:()=>{S.step=k;save();render();}},h("span",{class:"n"},n),t);
+  const tabs = h("div",{class:"subtabs",role:"tablist"}, tab("liste","01","La liste"), tab("comparer","02","Comparer"), tab("plan","03","Plan d'achat"));
+  const body = step === "comparer" ? viewCompare(p) : step === "plan" ? viewPlan(p) : viewList(p);
+  return [head, tabs, ...body];
+}
+function delButton(p){
+  const wrap = h("span",{class:"confirm"});
+  const ask = h("button",{class:"btn small ghost",onclick:()=>{
+    wrap.replaceChildren(h("span",null,"Supprimer ce projet ?"),
+      h("button",{class:"btn small primary",onclick:()=>{S.projects=S.projects.filter(x=>x.id!==p.id); S.current=S.projects[0]?.id||null; save(); go("tableau");}},"Oui, supprimer"),
+      h("button",{class:"btn small",onclick:()=>render()},"Annuler"));
+  }},"Supprimer");
+  wrap.append(ask); return wrap;
+}
+
+/* --- 01 La liste --- */
+let photo = null, ocrBusy = false, listDraft = "";
+let tessLoad = null;
+function loadTesseract(){
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return tessLoad ||= new Promise((ok, ko) => {
+    const sc = document.createElement("script");
+    sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    sc.onload = () => ok(window.Tesseract); sc.onerror = () => { tessLoad = null; ko(new Error("load")); };
+    document.head.append(sc);
+  });
+}
+function knownList(){
+  const dl = h("datalist",{id:"known"});
+  Object.values(S.memory).map(m => m.name).sort((a,b)=>a.localeCompare(b,"fr")).forEach(n => dl.append(h("option",{value:n})));
+  return dl;
+}
+function viewList(p){
+  const ta = h("textarea",{id:"listInput",placeholder:"Une ligne par article, la quantité au début. Ex.\n20 2x4x8 épinette\n12 2x6x10 épinette\n5 feuilles gypse 1/2 4x8\n2 boîtes vis à gypse 1 1/4"});
+  ta.value = listDraft; ta.addEventListener("input", () => { listDraft = ta.value; });
+  const status = h("p",{class:"status muted",role:"status"});
+  const fileIn = h("input",{type:"file",id:"photoInput",accept:"image/*",style:"max-width:100%"});
+  const thumbBox = h("span");
+  const readBtn = h("button",{class:"btn",disabled:!photo || ocrBusy,onclick:readPhoto},"Lire la photo");
+  const showThumb = () => { thumbBox.replaceChildren(photo ? h("img",{class:"thumb",src:URL.createObjectURL(photo),alt:"Photo choisie"}) : ""); readBtn.disabled = !photo || ocrBusy; };
+  fileIn.addEventListener("change", () => { photo = fileIn.files[0] || null; showThumb(); });
+  showThumb();
+
+  async function readPhoto(){
+    if (!photo || ocrBusy) return;
+    ocrBusy = true; readBtn.disabled = true;
+    status.className = "status muted"; status.textContent = "Lecture de la photo… (la première fois, 20 à 60 secondes)";
+    try {
+      const T = await loadTesseract();
+      const res = await T.recognize(photo, "fra", {logger: m => {
+        if (m.status === "recognizing text") status.textContent = "Lecture de la photo… " + Math.round((m.progress||0)*100) + " %";
+      }});
+      const lines = String(res.data.text||"").split(/\r?\n/).map(l => l.replace(/\s+/g," ").trim()).filter(l => /[a-zà-ÿ]{2}/i.test(l) && !/^(sous[- ]?total|total|tps|tvq|tvh|taxes?|soumission|facture|date|t[ée]l|page|merci|client|adresse)\b/i.test(l));
+      if (!lines.length) throw new Error("vide");
+      ta.value = (ta.value.trim() ? ta.value.trim() + "\n" : "") + lines.join("\n"); listDraft = ta.value;
+      status.className = "status"; status.textContent = lines.length + " lignes lues. Corrige ce qui est mal lu et enlève les lignes inutiles (adresse, taxes, total), puis « Ajouter à ma liste ».";
+    } catch(e) {
+      status.className = "status err";
+      status.textContent = e && e.message === "load" ? "Impossible de charger le lecteur de photo. Vérifie ta connexion Internet." :
+        "La photo n'a pas pu être lue. Essaie une photo bien droite, nette et éclairée, ou tape la liste.";
+    } finally { ocrBusy = false; readBtn.disabled = !photo; }
+  }
+
+  const addBtn = h("button",{class:"btn primary",onclick:()=>{
+    const items = parseList(ta.value);
+    if (!items.length) { status.className = "status err"; status.textContent = "La liste est vide."; return; }
+    p.items.push(...items); ta.value = ""; listDraft = ""; photo = null; save(); render();
+    const withP = items.filter(it => Object.keys(it.prices).length).length;
+    toast(items.length + " articles ajoutés" + (withP ? " · " + withP + " avec des prix déjà connus" : ""));
+  }},"Ajouter à ma liste");
+
+  const entry = h("section",{class:"panel agent"},
+    h("div",{class:"panel-head"},h("h2",null,"Ta liste"),h("span",{class:"eyebrow"},"Texte ou photo")),
+    h("div",{style:"display:grid;gap:12px"},
+      ta,
+      h("div",{class:"filepick"}, h("label",{for:"photoInput",class:"muted"},"Photo d'une liste ou d'une soumission :"), fileIn, thumbBox, readBtn),
+      h("div",{class:"row"}, addBtn),
+      status,
+      h("p",{class:"note"},"La photo est lue dans ton téléphone, sans IA : elle n'est envoyée nulle part. Les prix que tu as déjà entrés pour un article reviennent tout seuls.")
+    )
+  );
+
+  const items = h("section",{class:"panel"},
+    knownList(),
+    h("div",{class:"panel-head"},h("h2",null,"Ma liste de matériaux"),h("span",{class:"eyebrow num"},p.items.length+" articles")),
+    p.items.length ? h("div",{class:"items"},
+      h("div",{class:"item eyebrow",style:"font-size:11px"},h("span",{style:"text-align:right"},"Qté"),h("span",null,"Unité"),h("span",null,"Article"),h("span")),
+      p.items.map(it => h("div",{class:"item"},
+        h("input",{class:"q",value:String(it.qty),inputmode:"decimal","aria-label":"Quantité",onchange:e=>{it.qty=num(e.target.value)||0;save();}}),
+        h("input",{value:it.unit||"","aria-label":"Unité",onchange:e=>{it.unit=e.target.value;save();}}),
+        h("input",{value:it.name,list:"known","aria-label":"Article",onchange:e=>{it.name=e.target.value; const n=fillFromMemory(it); save(); if(n) toast(n+" prix déjà connus ajoutés");}}),
+        h("button",{class:"x","aria-label":"Retirer "+it.name,onclick:()=>{p.items=p.items.filter(x=>x!==it);save();render();}},"×")
+      ))
+    ) : h("div",{class:"empty"},"Ta liste apparaîtra ici."),
+    h("div",{class:"row",style:"margin-top:14px"},
+      h("button",{class:"btn small",onclick:()=>{p.items.push({id:uid(),qty:1,unit:"pc",name:"",prices:{}});save();render();}},"+ Ajouter une ligne"),
+      p.items.length && h("button",{class:"btn small primary",onclick:()=>{S.step="comparer";save();render();}},"Comparer les prix →"))
+  );
+  return [h("div",{class:"two"}, entry, items)];
+}
+
+/* --- 02 Comparer --- */
+function viewCompare(p){
+  const chains = activeChains();
+  if (!p.items.length) return [h("section",{class:"panel"},h("div",{class:"empty"},"Ajoute d'abord des articles dans « La liste ».")) ];
+  if (!chains.length) return [h("section",{class:"panel"},h("div",{class:"empty"},"Aucun magasin actif dans ton rayon. ",h("a",{href:"#magasins"},"Choisis tes magasins.")))];
+  const st = S.settings.stores, rb = S.settings.rebates;
+  const thead = h("thead",null,h("tr",null,
+    h("th",{class:"name"},"Article"), h("th",null,"Qté"),
+    chains.map(c => h("th",null, h("span",{class:"dot",style:"background:"+c.color}), c.name,
+      h("span",{class:"k num"}, (st[c.id].km||0)+" km" + (Number(rb[c.id]) ? " · −"+rb[c.id]+" %" : "")))),
+    h("th",null,"Vérifier")));
+  const tbody = h("tbody",null, p.items.map(it => {
+    const best = cheapestAmong(it, chains.map(c=>c.id));
+    return h("tr",null,
+      h("td",{class:"name"}, it.name || h("span",{class:"muted"},"(sans nom)")),
+      h("td",{class:"num"}, String(it.qty)),
+      chains.map(c => {
+        const e = it.prices[c.id], ex = isEx(e);
+        return h("td",{class: best===c.id ? "best" : null},
+          h("input",{class: ex ? "est" : e && isOld(e.d) ? "old" : null, inputmode:"decimal", placeholder:"—", value: e ? e.p.toFixed(2) : "",
+            "aria-label": "Prix de " + (it.name||"l'article") + " chez " + c.name,
+            title: ex ? "Prix d'exemple" : e ? "Ton prix" + (e.d ? ", vu le " + dateFr(e.d) : "") + (isOld(e.d) ? " (plus de 2 mois : à revérifier)" : "") : "Aucun prix",
+            onchange: ev => { const v = num(ev.target.value);
+              if (v == null) { delete it.prices[c.id]; remember(it, c.id, null); }
+              else { const pr = Math.round(v*100)/100; it.prices[c.id] = {p:pr, src:"moi", d:today()}; remember(it, c.id, pr); }
+              save(); render(); }}),
+          e && !ex && e.d ? h("span",{class:"d"}, dateFr(e.d)) : null);
+      }),
+      h("td",null,h("a",{href:verifyUrl(it.name),target:"_blank",rel:"noopener"},"Chercher ↗"))
+    );
+  }));
+  return [
+    h("p",{class:"legend"}, h("span",null,h("i",null,"4,79"),"  = prix d'exemple"), h("span",{style:"color:var(--warn)"},"orange = vu il y a plus de 2 mois"), h("span",null,h("b",null,"4,79"),"  = ton prix, avec la date où tu l'as vu"), h("span",{style:"color:var(--good);font-weight:600"},"vert = le moins cher, rabais compris")),
+    h("div",{class:"tablewrap"}, h("table",{class:"cmp"}, thead, tbody)),
+    h("p",{class:"note"},"Tape le prix de ta soumission, de ta facture ou de la circulaire. Il est gardé en mémoire pour tes prochains projets. Vide une case si le magasin n'a pas l'article. Tes rabais sont appliqués dans le plan d'achat."),
+    h("div",{class:"row"}, h("button",{class:"btn primary",onclick:()=>{S.step="plan";save();render();}},"Voir le plan d'achat →")),
+    askQuotes(p, chains)
+  ];
+}
+
+/* --- Demander une soumission --- */
+function quoteText(p, c){
+  const s = S.settings, br = c && s.stores[c.id] && s.stores[c.id].branch;
+  const lines = p.items.filter(it => it.name).map(it => "- " + it.qty + " " + (it.unit||"pc") + "  " + it.name);
+  return "Bonjour,\n\nPourriez-vous me faire une soumission pour les matériaux suivants" + (br ? " (succursale " + br + ")" : "") +
+    (s.city ? ", pour un chantier à " + s.city : "") + " ?\n\n" + lines.join("\n") +
+    "\n\nMerci d'indiquer le prix de chaque article et s'il est en stock." + (s.name ? "\n\n" + s.name : "\n\nMerci !");
+}
+function askQuotes(p, chains){
+  const s = S.settings;
+  const list = h("div",{class:"askrow"}, chains.map(c => {
+    const to = (s.emails[c.id]||"").trim();
+    const href = "mailto:" + encodeURIComponent(to).replace(/%40/g,"@") + "?subject=" + encodeURIComponent("Demande de soumission : " + p.name) + "&body=" + encodeURIComponent(quoteText(p, c));
+    return h("a",{class:"btn small",href, title: to ? "Courriel à " + to : "Ajoute le courriel du comptoir dans « Mes magasins »"},
+      h("span",{class:"dot",style:"background:"+c.color}), c.name);
+  }));
+  const copy = h("button",{class:"btn small ghost",onclick:async()=>{
+    const t = quoteText(p, null);
+    try { await navigator.clipboard.writeText(t); toast("Demande copiée : colle-la dans un texto ou un courriel"); }
+    catch(e){ const ta = h("textarea",{readonly:true,style:"min-height:180px"}); ta.value = t; copy.after(ta); ta.select(); }
+  }},"Copier la demande");
+  return h("section",{class:"panel ask"},
+    h("div",{class:"panel-head",style:"margin:0"},h("h2",null,"Demander une soumission"),h("span",{class:"eyebrow"},"Les vrais prix")),
+    h("p",{class:"note"},"Un clic ouvre un courriel déjà écrit avec toute ta liste, pour le comptoir du magasin. Quand la réponse arrive, entre les prix dans le tableau. Avec un compte pro, la soumission inclut souvent ton rabais."),
+    list,
+    h("div",{class:"row"}, copy, h("a",{href:"#magasins",class:"muted",style:"font-size:13px"},"Ajouter les courriels des comptoirs")));
+}
+
+/* --- 03 Plan d'achat --- */
+function viewPlan(p){
+  if (!p.items.length) return [h("section",{class:"panel"},h("div",{class:"empty"},"Ajoute d'abord des articles dans « La liste »."))];
+  const all = strategies(p);
+  const k = p.strategy || "lowest", r = all[k];
+  const usualName = all.usual ? CH[all.usual].name : null;
+
+  const cards = h("section",{class:"strats"}, STRATS.map(s => {
+    const x = all[s.k];
+    return h("button",{class:"strat","aria-pressed":String(k===s.k),onclick:()=>{p.strategy=s.k;save();render();}},
+      h("span",{class:"t"},s.t),
+      h("span",{class:"v num"+(x.saved>0.004?"":" neg")}, x.saved>0.004 ? "−"+fmt(x.saved) : fmt(0)),
+      h("span",{class:"m num"}, x.stops+(x.stops>1?" arrêts":" arrêt")+" · jusqu'à "+x.maxKm+" km"),
+      k===s.k && h("span",{class:"chip acc chosen"},"Choisi"));
+  }));
+
+  const pct = r.base > 0 ? Math.round(r.saved / r.base * 100) : 0;
+  const sav = h("section",{class:"savings"},
+    h("span",{class:"eyebrow",style:"color:inherit;flex-basis:100%"},"Tu épargnes"),
+    h("span",{class:"big num"}, fmt(Math.max(0,r.saved))),
+    h("span",{class:"pct"}, pct>0 ? "−"+pct+" %" : ""),
+    h("span",{class:"why"}, "Total du plan : "+fmt(r.total)+" avant taxes, comparé à "+fmt(r.base)+ (usualName ? " en achetant tout chez "+usualName+" (ton magasin habituel)." : " au prix moyen des magasins."))
+  );
+
+  // Arrêts, du plus proche au plus loin
+  const st = S.settings.stores;
+  const groups = {};
+  p.items.forEach(it => { const c = r.assign[it.id]; if (c) (groups[c] ||= []).push(it); });
+  const order = Object.keys(groups).sort((a,b) => (Number(st[a].km)||0) - (Number(st[b].km)||0));
+  const stops = order.map((cid, i) => {
+    const its = groups[cid], c = CH[cid];
+    const tot = its.reduce((s,it) => s + eff(it,cid)*(Number(it.qty)||0), 0);
+    const saved = its.reduce((s,it) => s + ((all.baseUnit(it)||0) - eff(it,cid))*(Number(it.qty)||0), 0);
+    return h("section",{class:"stop"},
+      h("div",{class:"stop-h"},
+        h("span",{class:"badge"},String(i+1)),
+        h("div",{style:"min-width:0"}, h("h3",null,h("span",{class:"dot",style:"background:"+c.color}),c.name, st[cid].branch ? h("span",{class:"muted",style:"font-weight:500"}," · "+st[cid].branch) : ""),
+          h("span",{class:"muted num",style:"font-size:12px"}, its.length+(its.length>1?" articles":" article")+" · "+(st[cid].km||0)+" km")),
+        h("div",{class:"tot"}, h("b",null,fmt(tot)), saved>0.004 && h("span",{class:"num",style:"font-size:12px;color:var(--good)"},"épargné "+fmt(saved)))
+      ),
+      its.map(it => {
+        const u = eff(it,cid), q = Number(it.qty)||0, b = all.baseUnit(it)||0, e = it.prices[cid];
+        return h("div",{class:"line"},
+          h("span",null,h("span",{class:"q"},q+" ×"), it.name, isEx(e) ? h("span",{class:"est"},"exemple") : e && e.d ? h("span",{class:"est",style:isOld(e.d)?"color:var(--warn)":null},"vu le "+dateFr(e.d)) : null),
+          h("span",{class:"p"}, fmt(u*q)),
+          h("span",{class:"s"}, (b-u)*q>0.004 ? "−"+fmt((b-u)*q) : ""));
+      })
+    );
+  });
+  const miss = r.missing.length ? h("section",{class:"callout"},
+    h("b",null,"Sans prix : "), p.items.filter(it => r.missing.includes(it.id)).map(it=>it.name).join(", "),
+    ". Entre un prix dans « Comparer », ou demande une soumission, pour les ajouter au plan.") : null;
+  const estCount = p.items.filter(it => r.assign[it.id] && it.prices[r.assign[it.id]] && isEx(it.prices[r.assign[it.id]])).length;
+
+  const copyBtn = h("button",{class:"btn",onclick:async()=>{
+    const txt = [p.name, STRATS.find(s=>s.k===k).t + " · total " + fmt(r.total) + " · épargne " + fmt(Math.max(0,r.saved)), ""]
+      .concat(order.flatMap((cid,i) => [ (i+1)+". "+CH[cid].name+(st[cid].branch?" ("+st[cid].branch+")":""),
+        ...groups[cid].map(it => "   "+it.qty+" × "+it.name+" — "+fmt(eff(it,cid)*(Number(it.qty)||0))), ""])).join("\n");
+    try { await navigator.clipboard.writeText(txt); toast("Plan copié"); }
+    catch(e){ const ta = h("textarea",{readonly:true,style:"min-height:200px"}); ta.value = txt; copyBtn.after(ta); ta.select(); toast("Sélectionne le texte et copie-le"); }
+  }},"Copier le plan");
+
+  return [
+    h("div",{class:"panel-head",style:"margin:0"},h("h2",null,"Choisis ta stratégie"), h("span",{class:"muted",style:"font-size:13px"}, activeChains().length+" magasins dans ton rayon de "+S.settings.radius+" km")),
+    cards, sav,
+    estCount ? h("p",{class:"callout"},h("b",null,estCount+" prix d'exemple. "),"Ce ne sont pas de vrais prix : remplace-les par ceux de tes soumissions dans « Comparer ».") : null,
+    ...stops, miss,
+    h("div",{class:"row"}, copyBtn, h("button",{class:"btn ghost",onclick:()=>{S.step="comparer";save();render();}},"← Modifier les prix"))
+  ];
+}
+
+/* --- Mes magasins --- */
+function viewStores(){
+  const s = S.settings;
+  const rows = CHAINS.map(c => {
+    const o = s.stores[c.id];
+    const outR = (Number(o.km)||0) > (Number(s.radius)||999);
+    return h("div",{class:"storerow"+(o.on && !outR ? "" : " off")},
+      h("input",{type:"checkbox",class:"toggle",id:"on-"+c.id,checked:o.on,onchange:e=>{o.on=e.target.checked;save();render();}}),
+      h("label",{for:"on-"+c.id,class:"nm"},h("span",{class:"dot",style:"background:"+c.color}),c.name, outR && o.on ? h("span",{class:"chip",style:"margin-left:8px"},"hors rayon") : ""),
+      h("span",{class:"unit"},h("input",{id:"km-"+c.id,inputmode:"decimal",value:String(o.km),"aria-label":"Distance de "+c.name+" en km",onchange:e=>{o.km=num(e.target.value)||0;save();render();}}),h("span",{class:"muted"},"km")),
+      h("input",{class:"br",id:"br-"+c.id,placeholder:"Succursale (ex. Saint-Jérôme)",value:o.branch||"","aria-label":"Succursale "+c.name,onchange:e=>{o.branch=e.target.value;save();}})
+    );
+  });
+  return [
+    h("section",null,h("h1",null,"Mes magasins"),h("p",{class:"muted",style:"margin-top:8px;max-width:60ch"},"On part de ton chantier. Coche les quincailleries où tu vas, indique à quelle distance elles sont, et on calcule tout à partir de là.")),
+    h("section",{class:"panel",style:"display:grid;gap:16px"},
+      h("div",{class:"row",style:"align-items:end"},
+        h("label",{class:"f",style:"flex:1 1 200px"},"Ville du chantier",h("input",{id:"city",value:s.city,placeholder:"Ex. Mirabel",onchange:e=>{s.city=e.target.value;save();}})),
+        h("label",{class:"f"},"Rayon de magasinage",h("select",{id:"radius",onchange:e=>{s.radius=Number(e.target.value);save();render();}},
+          [5,10,15,20,25,35,50].map(v => { const o = h("option",{value:String(v)},v+" km"); if (Number(s.radius)===v) o.selected = true; return o; }))),
+        h("label",{class:"f"},"Mon magasin habituel",h("select",{id:"usual",onchange:e=>{s.usual=e.target.value;save();}},
+          [h("option",{value:""},"Aucun (prix moyen)"), ...CHAINS.map(c => { const o = h("option",{value:c.id},c.name); if (s.usual===c.id) o.selected = true; return o; })]))
+      ),
+      h("p",{class:"note"},"Le magasin habituel sert de point de comparaison : « Tu épargnes » compare ton plan au fait de tout acheter là."),
+      h("div",{class:"stores"}, rows),
+      h("p",{class:"note num"}, activeChains().length+" magasins dans ton rayon.")
+    ),
+    h("section",{class:"panel",style:"display:grid;gap:14px"},
+      h("div",{class:"panel-head",style:"margin:0"},h("h2",null,"Pour les soumissions"),h("span",{class:"eyebrow"},"Courriels")),
+      h("label",{class:"f",style:"max-width:340px"},"Ton nom (signature des courriels)",h("input",{id:"myname",value:s.name||"",placeholder:"Ex. Michel Tremblay",onchange:e=>{s.name=e.target.value.trim();save();}})),
+      h("p",{class:"note"},"Le courriel du comptoir entrepreneur de chaque magasin. Demande-le au comptoir ou regarde sur ta dernière facture. Laisse vide si tu ne l'as pas : le courriel s'ouvrira et tu choisiras le destinataire."),
+      h("div",{class:"stores"}, CHAINS.map(c => h("div",{class:"storerow",style:"grid-template-columns:150px 1fr"},
+        h("label",{for:"em-"+c.id,class:"nm"},h("span",{class:"dot",style:"background:"+c.color}),c.name),
+        h("input",{id:"em-"+c.id,type:"email",inputmode:"email",placeholder:"comptoir@…",value:s.emails[c.id]||"",onchange:e=>{const v=e.target.value.trim(); if(v) s.emails[c.id]=v; else delete s.emails[c.id]; save();}})
+      )))
+    ),
+    backupPanel()
+  ];
+}
+
+/* --- Sauvegarde : passer d'un appareil à l'autre --- */
+function backupPanel(){
+  const status = h("p",{class:"status muted",role:"status"});
+  const fileIn = h("input",{type:"file",accept:"application/json,.json",style:"max-width:100%"});
+  fileIn.addEventListener("change", async () => {
+    const f = fileIn.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!data || !Array.isArray(data.projects)) throw 0;
+      const nP = data.projects.length, nM = Object.keys(data.memory||{}).length;
+      status.replaceChildren(h("span",{class:"confirm"},
+        h("span",null,"Remplacer tout ce qui est ici par cette sauvegarde (" + nP + " projets, " + nM + " prix en mémoire) ?"),
+        h("button",{class:"btn small primary",onclick:()=>{S = normalize(data); save(); toast("Sauvegarde restaurée"); render();}},"Oui, remplacer"),
+        h("button",{class:"btn small",onclick:()=>{fileIn.value=""; status.textContent="";}},"Annuler")));
+    } catch(e) { status.className = "status err"; status.textContent = "Ce fichier n'est pas une sauvegarde du Chantier à Papa."; }
+  });
+  return h("section",{class:"panel",style:"display:grid;gap:12px"},
+    h("div",{class:"panel-head",style:"margin:0"},h("h2",null,"Sauvegarde"),h("span",{class:"eyebrow num"},Object.keys(S.memory).length+" prix en mémoire")),
+    h("p",{class:"note"},"Tout reste dans cet appareil. Pour passer du téléphone à l'ordinateur (ou garder une copie), télécharge ta sauvegarde ici et ouvre-la sur l'autre appareil."),
+    h("div",{class:"row"},
+      h("button",{class:"btn",onclick:()=>{
+        const blob = new Blob([JSON.stringify(S,null,1)],{type:"application/json"});
+        const a = h("a",{href:URL.createObjectURL(blob),download:"chantier-papa-sauvegarde-"+today()+".json"});
+        document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
+      }},"Télécharger ma sauvegarde"),
+      h("label",{class:"muted",style:"font-size:13px"},"Restaurer : ", fileIn)),
+    status);
+}
+
+/* --- Mes rabais --- */
+function viewRebates(){
+  const r = S.settings.rebates;
+  return [
+    h("section",null,h("h1",null,"Mes rabais"),h("p",{class:"muted",style:"margin-top:8px;max-width:60ch"},"Entre ton rabais entrepreneur ou ton escompte de compte pro pour chaque magasin. On l'applique automatiquement pour refléter tes vrais prix, pas les prix affichés.")),
+    h("section",{class:"panel"},
+      h("div",{class:"stores"}, CHAINS.map(c => h("div",{class:"storerow",style:"grid-template-columns:1fr 120px"},
+        h("label",{for:"rb-"+c.id,class:"nm"},h("span",{class:"dot",style:"background:"+c.color}),c.name, Number(r[c.id]) ? h("span",{class:"chip good",style:"margin-left:8px"},"Enregistré") : ""),
+        h("span",{class:"unit"},h("input",{id:"rb-"+c.id,inputmode:"decimal",placeholder:"0",value:r[c.id]?String(r[c.id]):"",onchange:e=>{const v=num(e.target.value); if(v==null||v<=0) delete r[c.id]; else r[c.id]=Math.min(v,60); save(); render();}}),h("span",{class:"muted"},"%"))
+      )))
+    )
+  ];
+}
+
+render();
+})();
+</script>
+</body>
+</html>
