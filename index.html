@@ -157,6 +157,18 @@ table.cmp input:hover,table.cmp input:focus{border-color:var(--line);background:
 table.cmp input.est{color:var(--muted);font-style:italic}
 table.cmp input.old{color:var(--warn)}
 table.cmp .d{display:block;font-size:10px;color:var(--muted);font-family:var(--f-mono);padding-right:7px}
+table.cmp input.web{text-decoration:underline dotted var(--accent);text-underline-offset:3px}
+table.cmp .linkbtn{font:inherit;font-size:12px;color:var(--accent);background:none;border:0;cursor:pointer;padding:4px 0;text-decoration:underline}
+table.cmp tr.webrow td{background:var(--sunk);white-space:normal;text-align:left;padding:10px}
+.cands{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));max-width:calc(100vw - 80px)}
+.cand h4{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:6px}
+.cand .c{display:flex;gap:6px;align-items:stretch;margin-bottom:5px}
+.cand .c button{flex:1;display:flex;gap:8px;text-align:left;font:inherit;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);cursor:pointer;align-items:baseline}
+.cand .c button b{font-family:var(--f-mono);white-space:nowrap}
+.cand .c button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cand .c a{font-size:12px;align-self:center;text-decoration:none}
+.cand .none{font-size:12px;color:var(--muted)}
+.webpanel{display:grid;gap:10px}
 table.cmp td.best{background:var(--good-bg)}
 table.cmp td.best input{color:var(--good);font-weight:700;font-style:normal}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
@@ -275,7 +287,7 @@ function defaultState(){
   const stores = {};
   const km = {canac:6, rona:4, bmr:9, homedepot:12, patrickmorin:14, homehardware:8, canadiantire:5};
   CHAINS.forEach(c => stores[c.id] = {on:true, km:km[c.id], branch:""});
-  return {v:2, settings:{city:"", radius:20, usual:"rona", stores, rebates:{}, emails:{}, name:""}, memory:{}, projects:[exampleProject()], current:"exemple", step:"liste", birthdayHidden:false};
+  return {v:2, settings:{city:"", radius:20, usual:"rona", stores, rebates:{}, emails:{}, name:""}, memory:{}, web:{}, projects:[exampleProject()], current:"exemple", step:"liste", birthdayHidden:false};
 }
 
 /* ---------- Sauvegarde : cet appareil, et le compte quand c'est possible ---------- */
@@ -290,6 +302,7 @@ function normalize(x){
   if (!Array.isArray(s.projects)) s.projects = [];
   if (!s.memory || typeof s.memory !== "object") s.memory = {};
   if (!s.settings.emails) s.settings.emails = {};
+  if (!s.web || typeof s.web !== "object") s.web = {};
   return s;
 }
 function save(){
@@ -298,7 +311,7 @@ function save(){
 }
 
 /* ---------- Mémoire des prix : un prix entré une fois revient tout seul ---------- */
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
 function normName(n){
   return String(n||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
     .replace(/(\d)\s*[x×]\s*(?=\d)/g,"$1x").replace(/[^a-z0-9/x.\- ]+/g," ").replace(/\s+/g," ").trim();
@@ -347,6 +360,118 @@ const cur = () => S.projects.find(p => p.id === S.current) || null;
 function verifyUrl(name){
   const sites = activeChains().map(c => "site:" + c.dom).join(" OR ");
   return "https://www.google.com/search?q=" + encodeURIComponent(name + " prix (" + sites + ")");
+}
+
+/* ---------- Prix en ligne : Google Shopping par le relais gratuit (la clé reste cachée sur Cloudflare) ---------- */
+const PRIX_API = "https://chantier-prix.gabrielj1010.workers.dev";
+const SRC_MATCH = {canac:/canac/i, rona:/^rona\b/i, bmr:/^bmr\b/i, homedepot:/home ?depot/i, patrickmorin:/patrick ?morin/i, homehardware:/home ?hardware/i, canadiantire:/canadian ?tire/i};
+const STOP = new Set("de du des la le les au aux et en pour po pi pied pieds pouce pouces avec sans un une pqt paquet boite boites lb pc pcs".split(" "));
+function wtoks(str){
+  const n = normName(str);
+  const nums = n.match(/\d+\/\d+|\d+(?:\.\d+)?/g) || [];
+  const words = (n.replace(/[\d/#.]+/g," ").match(/[a-z]{3,}/g) || []).filter(w => !STOP.has(w));
+  return {nums, words};
+}
+function matchScore(name, title){
+  const a = wtoks(name), b = wtoks(title), rest = b.nums.slice();
+  let hit = 0;
+  for (const x of a.nums) { const i = rest.indexOf(x); if (i >= 0) { hit++; rest.splice(i,1); } }
+  const numOk = a.nums.length ? hit / a.nums.length : 1;
+  const bw = new Set(b.words.map(w => w.slice(0,5)));
+  const wOk = a.words.length ? a.words.filter(w => bw.has(w.slice(0,5))).length / a.words.length : 1;
+  return {score: numOk*2 + wOk - Math.min(rest.length,6)*0.05, sure: numOk === 1 && wOk >= 0.5};
+}
+const webOf = it => S.web[normName(it.name)];
+const webFresh = it => { const w = webOf(it); return !!w && (Date.now() - new Date(w.d + "T12:00:00")) < 7*864e5; };
+function webCands(it, cid){
+  const w = webOf(it); if (!w) return [];
+  return w.items.filter(x => SRC_MATCH[cid].test(x.s)).map((x,i) => Object.assign({}, x, matchScore(it.name, x.t), {i}))
+    .sort((a,b) => b.score - a.score || a.i - b.i);
+}
+function applyWeb(it, chains){
+  const w = webOf(it); if (!w) return 0;
+  let n = 0;
+  for (const c of chains) {
+    const cur = it.prices[c.id];
+    if (cur && (cur.src === "moi" || cur.pick)) continue;   // jamais par-dessus un prix tapé ou choisi par papa
+    const best = webCands(it, c.id)[0];
+    if (best && best.sure) { it.prices[c.id] = {p:best.p, src:"web", d:w.d, t:best.t, l:best.l}; n++; }
+  }
+  return n;
+}
+let webQuota = null, webBusy = false;
+const openRows = new Set();
+async function webFetch(path){
+  let r, j;
+  try { r = await fetch(PRIX_API + path); j = await r.json(); }
+  catch(e) { throw Object.assign(new Error("pas de connexion au service de prix"), {code:0}); }
+  if (!r.ok || j.error) throw Object.assign(new Error(j.error === "quota" ? "plus de recherches gratuites ce mois-ci" : (j.error || "erreur " + r.status)), {code:r.status});
+  return j;
+}
+async function loadQuota(force){
+  if (webQuota && !force) return webQuota;
+  try { webQuota = await webFetch("/quota"); } catch(e) { webQuota = {err:e.message}; }
+  return webQuota;
+}
+async function searchAll(p, chains, statusEl, redo){
+  if (webBusy) return;
+  const todo = p.items.filter(it => it.name && it.name.trim().length > 1 && (redo || !webFresh(it)));
+  const q = await loadQuota(true);
+  if (q.err) { statusEl.textContent = "Le service de prix ne répond pas : " + q.err + ". Réessaie plus tard."; return; }
+  if (q.left != null && todo.length > q.left - 5) {
+    statusEl.textContent = "Pas assez de recherches gratuites ce mois-ci (" + q.left + " restantes, " + todo.length + " articles). Elles reviennent le " + dateFr(q.renew) + ".";
+    return;
+  }
+  webBusy = true;
+  let done = 0, fails = 0;
+  for (const it of todo) {
+    statusEl.textContent = "Recherche " + (done+1) + " de " + todo.length + " : " + it.name + "…";
+    try {
+      const j = await webFetch("/prix?q=" + encodeURIComponent(it.name.trim()));
+      const mine = j.items.filter(x => Object.values(SRC_MATCH).some(r => r.test(x.s))).slice(0,40);
+      S.web[normName(it.name)] = {d: today(), items: mine};
+      if (webQuota && j.left != null) webQuota.left = j.left;
+    } catch(e) {
+      fails++;
+      if (e.code === 429 || e.code === 0) { statusEl.textContent = "Arrêté : " + e.message + "."; break; }
+    }
+    done++;
+  }
+  let found = 0;
+  for (const it of p.items) found += applyWeb(it, chains);
+  save(); webBusy = false; render();
+  toast(found + " prix trouvés en ligne" + (fails ? " · " + fails + " recherche(s) en erreur" : ""));
+}
+function webPanel(p, chains){
+  const status = h("p",{class:"note",role:"status"});
+  const todo = p.items.filter(it => it.name && it.name.trim().length > 1 && !webFresh(it)).length;
+  const qEl = h("span",{class:"muted",style:"font-size:13px"}, "");
+  loadQuota().then(q => { qEl.textContent = q.err ? "Service de prix injoignable pour l'instant" : q.left + " recherches gratuites restantes ce mois-ci"; });
+  return h("section",{class:"panel webpanel"},
+    h("div",{class:"panel-head",style:"margin:0"}, h("h2",null,"Chercher les prix en ligne"), h("span",{class:"eyebrow"},"Google Shopping")),
+    h("p",{class:"note"},"Un clic cherche chaque article chez tes magasins et remplit le tableau quand le format correspond. Les prix que tu as tapés toi-même ne sont jamais remplacés. Touche « Choisir » sur une ligne pour voir tous les produits trouvés et prendre le bon. Ce sont les prix affichés en ligne : ta succursale peut différer."),
+    h("div",{class:"row"},
+      h("button",{class:"btn primary",disabled: webBusy || null,onclick:()=>searchAll(p,chains,status,false)},
+        todo ? "Chercher les prix (" + todo + " recherche" + (todo > 1 ? "s" : "") + ")" : "Remettre les prix trouvés"),
+      Object.keys(S.web).length ? h("button",{class:"btn small ghost",disabled: webBusy || null,onclick:()=>searchAll(p,chains,status,true)},"Tout rechercher de nouveau") : null,
+      qEl),
+    status);
+}
+function candRow(it, chains){
+  const w = webOf(it);
+  return h("tr",{class:"webrow"}, h("td",{colspan:String(chains.length + 3)},
+    h("div",{class:"cands"}, chains.map(c => {
+      const list = webCands(it, c.id).slice(0,4), cur = it.prices[c.id];
+      return h("div",{class:"cand"},
+        h("h4",null, h("span",{class:"dot",style:"background:"+c.color}), c.name),
+        list.length ? list.map(x => h("div",{class:"c"},
+          h("button",{type:"button","aria-pressed": String(!!cur && cur.src === "web" && cur.t === x.t && cur.p === x.p),
+            onclick:()=>{ it.prices[c.id] = {p:x.p, src:"web", d:w.d, t:x.t, l:x.l, pick:true}; save(); render(); }},
+            h("b",null, fmt(x.p)), h("span",null, x.t)),
+          x.l && /^https:\/\//.test(x.l) ? h("a",{href:x.l,target:"_blank",rel:"noopener",title:"Voir le produit"},"↗") : null))
+        : h("p",{class:"none"},"Rien trouvé en ligne chez ce magasin."));
+    })),
+    h("p",{class:"note",style:"margin:8px 0 0"},"Cherché le " + dateFr(w.d) + ". Touche le bon produit pour mettre son prix. Attention au format et à la quantité par paquet.")));
 }
 
 /* ---------- Le calcul ---------- */
@@ -633,29 +758,32 @@ function viewCompare(p){
     h("th",{class:"name"},"Article"), h("th",null,"Qté"),
     chains.map(c => h("th",null, h("span",{class:"dot",style:"background:"+c.color}), c.name,
       h("span",{class:"k num"}, (st[c.id].km||0)+" km" + (Number(rb[c.id]) ? " · −"+rb[c.id]+" %" : "")))),
-    h("th",null,"Vérifier")));
+    h("th",null,"En ligne")));
   const tbody = h("tbody",null, p.items.map(it => {
     const best = cheapestAmong(it, chains.map(c=>c.id));
-    return h("tr",null,
+    return [h("tr",null,
       h("td",{class:"name"}, it.name || h("span",{class:"muted"},"(sans nom)")),
       h("td",{class:"num"}, String(it.qty)),
       chains.map(c => {
         const e = it.prices[c.id], ex = isEx(e);
         return h("td",{class: best===c.id ? "best" : null},
-          h("input",{class: ex ? "est" : e && isOld(e.d) ? "old" : null, inputmode:"decimal", placeholder:"—", value: e ? e.p.toFixed(2) : "",
+          h("input",{class: ex ? "est" : e && isOld(e.d) ? "old" : e && e.src === "web" ? "web" : null, inputmode:"decimal", placeholder:"—", value: e ? e.p.toFixed(2) : "",
             "aria-label": "Prix de " + (it.name||"l'article") + " chez " + c.name,
-            title: ex ? "Prix d'exemple" : e ? "Ton prix" + (e.d ? ", vu le " + dateFr(e.d) : "") + (isOld(e.d) ? " (plus de 2 mois : à revérifier)" : "") : "Aucun prix",
+            title: ex ? "Prix d'exemple" : e && e.src === "web" ? "Trouvé en ligne le " + dateFr(e.d) + " : " + (e.t||"") : e ? "Ton prix" + (e.d ? ", vu le " + dateFr(e.d) : "") + (isOld(e.d) ? " (plus de 2 mois : à revérifier)" : "") : "Aucun prix",
             onchange: ev => { const v = num(ev.target.value);
               if (v == null) { delete it.prices[c.id]; remember(it, c.id, null); }
               else { const pr = Math.round(v*100)/100; it.prices[c.id] = {p:pr, src:"moi", d:today()}; remember(it, c.id, pr); }
               save(); render(); }}),
           e && !ex && e.d ? h("span",{class:"d"}, dateFr(e.d)) : null);
       }),
-      h("td",null,h("a",{href:verifyUrl(it.name),target:"_blank",rel:"noopener"},"Chercher ↗"))
-    );
+      h("td",null, webOf(it)
+        ? h("button",{type:"button",class:"linkbtn","aria-expanded":String(openRows.has(it.id)),onclick:()=>{ openRows.has(it.id) ? openRows.delete(it.id) : openRows.add(it.id); render(); }}, openRows.has(it.id) ? "Fermer ▴" : "Choisir ▾")
+        : h("a",{href:verifyUrl(it.name),target:"_blank",rel:"noopener"},"Google ↗"))
+    ), webOf(it) && openRows.has(it.id) ? candRow(it, chains) : null];
   }));
   return [
-    h("p",{class:"legend"}, h("span",null,h("i",null,"4,79"),"  = prix d'exemple"), h("span",{style:"color:var(--warn)"},"orange = vu il y a plus de 2 mois"), h("span",null,h("b",null,"4,79"),"  = ton prix, avec la date où tu l'as vu"), h("span",{style:"color:var(--good);font-weight:600"},"vert = le moins cher, rabais compris")),
+    h("p",{class:"legend"}, h("span",null,h("i",null,"4,79"),"  = prix d'exemple"), h("span",{style:"color:var(--warn)"},"orange = vu il y a plus de 2 mois"), h("span",{style:"text-decoration:underline dotted var(--accent);text-underline-offset:3px"},"souligné = trouvé en ligne"), h("span",null,h("b",null,"4,79"),"  = ton prix, avec la date où tu l'as vu"), h("span",{style:"color:var(--good);font-weight:600"},"vert = le moins cher, rabais compris")),
+    webPanel(p, chains),
     h("div",{class:"tablewrap"}, h("table",{class:"cmp"}, thead, tbody)),
     h("p",{class:"note"},"Tape le prix de ta soumission, de ta facture ou de la circulaire. Il est gardé en mémoire pour tes prochains projets. Vide une case si le magasin n'a pas l'article. Tes rabais sont appliqués dans le plan d'achat."),
     h("div",{class:"row"}, h("button",{class:"btn primary",onclick:()=>{S.step="plan";save();render();}},"Voir le plan d'achat →")),
@@ -734,7 +862,7 @@ function viewPlan(p){
       its.map(it => {
         const u = eff(it,cid), q = Number(it.qty)||0, b = all.baseUnit(it)||0, e = it.prices[cid];
         return h("div",{class:"line"},
-          h("span",null,h("span",{class:"q"},q+" ×"), it.name, isEx(e) ? h("span",{class:"est"},"exemple") : e && e.d ? h("span",{class:"est",style:isOld(e.d)?"color:var(--warn)":null},"vu le "+dateFr(e.d)) : null),
+          h("span",null,h("span",{class:"q"},q+" ×"), it.name, isEx(e) ? h("span",{class:"est"},"exemple") : e && e.d ? h("span",{class:"est",style:isOld(e.d)?"color:var(--warn)":null},(e.src==="web"?"en ligne le ":"vu le ")+dateFr(e.d)) : null),
           h("span",{class:"p"}, fmt(u*q)),
           h("span",{class:"s"}, (b-u)*q>0.004 ? "−"+fmt((b-u)*q) : ""));
       })
